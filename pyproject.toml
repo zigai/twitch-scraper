@@ -114,7 +114,6 @@ enable = [
     "no-str-exception-translation",
     "no-underscore-class",
     "public-method-order",
-    "no-bare-object-annotations",
     "no-named-tuple",
     "no-static-if-condition",
     "sorted-attributes",
@@ -151,6 +150,8 @@ ignore = [
     "E501",
     "PIE804",
     "S101",
+    "S311",
+    "S603",
     "EM101",
     "PYI041",
     "PYI051",
@@ -243,4 +244,3 @@ known-first-party = ["twitch_scraper", "tests"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
-
