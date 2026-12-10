@@ -135,6 +135,7 @@ report-install +paths:
         first=$(command -v "$name")
         [[ $(realpath "$first") == "$real" ]] || warnings+=("warning    $name: PATH finds ${first/#$HOME/\~} first")
     done
+    if (( ${#rows[@]} || ${#warnings[@]} )); then printf '\n'; fi
     if (( ${#rows[@]} )); then printf '%s\n' "${rows[@]}" | column -t -s '|' -R 4; fi
     if (( ${#warnings[@]} )); then printf '%s\n' "${warnings[@]}"; fi
     exit "$status"
