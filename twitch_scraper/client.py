@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import json
+import warnings
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any, TypeAlias
 
 import requests
@@ -57,8 +61,28 @@ class TwitchApiClient:
         return data
 
     def save_cache(self) -> None:
-        if self.cache_path is not None:
-            fs.json_dump(self.cache, self.cache_path)
+        if self.cache_path is None:
+            return
+
+        cache_file = Path(self.cache_path)
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        temp_path: Path | None = None
+        try:
+            with NamedTemporaryFile(
+                mode="w",
+                dir=cache_file.parent,
+                encoding="utf-8",
+                delete=False,
+            ) as tmp:
+                temp_path = Path(tmp.name)
+                json.dump(self.cache, tmp, indent=4, default=str)
+
+            temp_path.replace(cache_file)
+        except Exception:
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
+
+            raise
 
     def get_user(
         self, user_id: str | None = None, username: str | None = None
@@ -165,7 +189,16 @@ class TwitchApiClient:
     def _cache_load(self) -> CacheData:
         if self.cache_path is not None:
             if fs.File(self.cache_path).exists:
-                data = fs.json_load(self.cache_path)
+                try:
+                    data = fs.json_load(self.cache_path)
+                except (json.JSONDecodeError, UnicodeDecodeError, OSError) as e:
+                    warnings.warn(
+                        f"Ignoring unreadable cache at '{self.cache_path}': {e}",
+                        RuntimeWarning,
+                        stacklevel=2,
+                    )
+                    return _get_empty_cache()
+
                 if isinstance(data, dict):
                     return _validate_cache_data(data)
             else:
@@ -192,6 +225,7 @@ class TwitchApiClient:
             self.cache[category] = entries
 
         entries[key] = val
+        self.save_cache()
 
     def _validate_response(self, response: dict[str, Any]) -> None:
         if response.get("error"):
@@ -219,7 +253,7 @@ def _next_page_token(response: dict[str, Any]) -> str | None:
 
 
 def _validate_cache_data(data: dict[str, JsonValue]) -> CacheData:
-    cache: CacheData = {}
+    cache = _get_empty_cache()
     for category, entries in data.items():
         if not isinstance(entries, dict):
             continue

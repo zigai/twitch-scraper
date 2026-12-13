@@ -1,5 +1,7 @@
+from pathlib import Path
+
 from stdl.dt import datetime, datetime_fmt, time
-from stdl.fs import json_dump, os
+from stdl.fs import json_dump
 from stdl.log import br
 from stdl.st import FG, colored
 
@@ -64,6 +66,7 @@ class TwitchScraper(TwitchApiClient):
 
         """
         clips = self.get_clips(username, game, started_at, ended_at, limit)
+        Path(self.save_directory).mkdir(parents=True, exist_ok=True)
         for clip in clips:
             self._log(
                 f"{colored('Downloading', FG.LIGHT_GREEN)} "
@@ -95,7 +98,9 @@ class TwitchScraper(TwitchApiClient):
 
         today = datetime_fmt(tsep=" - ")
         filename = f"users.{today}.json"
-        path = f"{self.save_directory}{os.sep}{filename}"
+        save_dir = Path(self.save_directory)
+        save_dir.mkdir(parents=True, exist_ok=True)
+        path = str(save_dir / filename)
         json_dump(data, path=path)
 
     def _log(self, text: str) -> None:
